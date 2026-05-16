@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}USD/IDR Predictor{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:      #0a0a0f;
+      --surface: #12121a;
+      --card:    #1a1a26;
+      --border:  #2a2a3d;
+      --accent:  #00e5a0;
+      --accent2: #7b5ea7;
+      --warn:    #f5a623;
+      --danger:  #e74c3c;
+      --text:    #e8e8f0;
+      --muted:   #6b6b8a;
+      --mono:    'Space Mono', monospace;
+      --sans:    'Syne', sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Nav ── */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(10,10,15,.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 56px;
+    }
+    .nav-brand {
+      font-size: 1rem; font-weight: 800; letter-spacing: -.02em;
+      color: var(--accent); text-decoration: none;
+      display: flex; align-items: center; gap: .5rem;
+    }
+    .nav-brand span { color: var(--text); }
+    .nav-links { display: flex; gap: 1.5rem; list-style: none; }
+    .nav-links a {
+      color: var(--muted); text-decoration: none; font-size: .85rem;
+      font-weight: 600; letter-spacing: .05em; text-transform: uppercase;
+      transition: color .2s;
+    }
+    .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+
+    /* ── Main ── */
+    main { flex: 1; padding: 2.5rem 2rem; max-width: 1200px; margin: 0 auto; width: 100%; }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+    .card-title {
+      font-size: .7rem; font-weight: 700; letter-spacing: .15em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 1rem;
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex; align-items: center; gap: .5rem;
+      padding: .65rem 1.5rem; border-radius: 8px; border: none; cursor: pointer;
+      font-family: var(--sans); font-size: .85rem; font-weight: 700;
+      letter-spacing: .04em; text-decoration: none; transition: all .2s;
+    }
+    .btn-primary {
+      background: var(--accent); color: #000;
+    }
+    .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .btn-outline {
+      background: transparent; color: var(--accent);
+      border: 1px solid var(--accent);
+    }
+    .btn-outline:hover { background: rgba(0,229,160,.08); }
+
+    /* ── Tables ── */
+    table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: .85rem; }
+    th { color: var(--muted); text-align: left; padding: .6rem .8rem;
+         font-size: .7rem; letter-spacing: .1em; text-transform: uppercase;
+         border-bottom: 1px solid var(--border); }
+    td { padding: .65rem .8rem; border-bottom: 1px solid rgba(42,42,61,.5); }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,.02); }
+
+    /* ── Badges ── */
+    .badge {
+      display: inline-block; padding: .2rem .6rem; border-radius: 20px;
+      font-size: .7rem; font-weight: 700; letter-spacing: .08em;
+    }
+    .badge-green { background: rgba(0,229,160,.15); color: var(--accent); }
+    .badge-purple { background: rgba(123,94,167,.2); color: #b39ddb; }
+    .badge-orange { background: rgba(245,166,35,.15); color: var(--warn); }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center; padding: 1.5rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted); font-size: .75rem; font-family: var(--mono);
+    }
+
+    /* ── Utility ── */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.5rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 1rem; }
+    .mt-1 { margin-top: .5rem; }
+    .mt-2 { margin-top: 1rem; }
+    .mt-3 { margin-top: 1.5rem; }
+    .mt-4 { margin-top: 2rem; }
+    .text-accent { color: var(--accent); }
+    .text-muted  { color: var(--muted); font-size: .85rem; }
+    .text-mono   { font-family: var(--mono); }
+    .text-center { text-align: center; }
+
+    /* ── Page header ── */
+    .page-header { margin-bottom: 2rem; }
+    .page-header h1 { font-size: 2rem; font-weight: 800; }
+    .page-header p  { color: var(--muted); margin-top: .4rem; }
+
+    /* ── Alert ── */
+    .alert {
+      padding: 1rem 1.25rem; border-radius: 8px; margin-bottom: 1.5rem;
+      font-size: .875rem;
+    }
+    .alert-error { background: rgba(231,76,60,.1); border: 1px solid rgba(231,76,60,.3); color: #e74c3c; }
+
+    @media (max-width: 768px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      main { padding: 1.5rem 1rem; }
+    }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <nav>
+    <a class="nav-brand" href="/">💱 <span>USD/IDR</span> Predictor</a>
+    <ul class="nav-links">
+      <li><a href="/" {% if request.endpoint=='index' %}class="active"{% endif %}>Home</a></li>
+      <li><a href="/predict" {% if request.endpoint=='predict' %}class="active"{% endif %}>Prediksi</a></li>
+      <li><a href="/compare" {% if request.endpoint=='compare' %}class="active"{% endif %}>Komparasi</a></li>
+      <li><a href="/about" {% if request.endpoint=='about' %}class="active"{% endif %}>Tentang</a></li>
+    </ul>
+  </nav>
+
+  <main>{% block content %}{% endblock %}</main>
+
+  <footer>
+    &copy; 2025 — USD/IDR Predictor · UTS Praktikum Kecerdasan Buatan · Built with Flask &amp; TensorFlow
+  </footer>
+</body>
+</html>

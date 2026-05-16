@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}Komparasi Model — USD/IDR Predictor{% endblock %}
+
+{% block extra_head %}
+<style>
+.medal { font-size: 1.2rem; }
+.highlight-row td { color: var(--accent); font-weight: 700; }
+.metric-bar-wrap { display: flex; align-items: center; gap: .75rem; }
+.metric-bar-bg { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.metric-bar-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width .8s ease; }
+.score-big {
+  font-family: var(--mono); font-size: 2.2rem; font-weight: 700; color: var(--accent);
+}
+.section-label {
+  font-size: .7rem; font-weight: 700; letter-spacing: .18em;
+  text-transform: uppercase; color: var(--accent); margin-bottom: 1.25rem;
+}
+.algo-summary { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px,1fr)); gap: 1rem; }
+.algo-mini {
+  background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+  padding: 1.2rem; transition: border-color .2s;
+}
+.algo-mini:hover { border-color: var(--accent); }
+.algo-mini .name { font-weight: 700; font-size: .9rem; }
+.algo-mini .r2 {
+  font-family: var(--mono); font-size: 1.6rem; font-weight: 700;
+  color: var(--accent); margin-top: .5rem;
+}
+.algo-mini .r2-label { font-size: .7rem; color: var(--muted); }
+.algo-mini .mae { font-family: var(--mono); font-size: .85rem; color: var(--muted); margin-top: .25rem; }
+.no-data { text-align:center; padding:3rem; color:var(--muted); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>📊 Komparasi Model</h1>
+  <p>Perbandingan performa 5 algoritma Machine Learning pada data test set USD/IDR.</p>
+</div>
+
+{% if not metrics %}
+<div class="card no-data">
+  <p style="font-size:2rem">⚠️</p>
+  <p class="mt-2">Metrik belum tersedia. Jalankan <code style="color:var(--accent)">python train_models.py</code> terlebih dahulu.</p>
+</div>
+{% else %}
+
+<!-- Summary cards -->
+<div class="algo-summary">
+
+  {% if metrics.linear_regression %}
+  <div class="algo-mini">
+    <div class="name">📈 Linear Regression</div>
+    <div class="r2">{{ "%.4f"|format(metrics.linear_regression.test_r2) }}</div>
+    <div class="r2-label">R² Score</div>
+    <div class="mae">MAE: {{ "%.2f"|format(metrics.linear_regression.test_mae) }} IDR</div>
+  </div>
+  {% endif %}
+
+  {% if metrics.ann %}
+  <div class="algo-mini">
+    <div class="name">🧠 ANN</div>
+    <div class="r2">{{ "%.4f"|format(metrics.ann.test_r2) }}</div>
+    <div class="r2-label">R² Score</div>
+    <div class="mae">MAE: {{ "%.2f"|format(metrics.ann.test_mae) }} IDR</div>
+  </div>
+  {% endif %}
+
+  {% if metrics.lstm %}
+  <div class="algo-mini" style="border-color:var(--accent)">
+    <div class="name">🔄 LSTM ⭐</div>
+    <div class="r2">{{ "%.4f"|format(metrics.lstm.test_r2) }}</div>
+    <div class="r2-label">R² Score (Best)</div>
+    <div class="mae">MAE: {{ "%.2f"|format(metrics.lstm.test_mae) }} IDR</div>
+  </div>
+  {% endif %}
+
+  {% if metrics.backpropagation %}
+  <div class="algo-mini">
+    <div class="name">⚙️ Backpropagation</div>
+    <div class="r2">{{ "%.4f"|format(metrics.backpropagation.test_r2) }}</div>
+    <div class="r2-label">R² Score</div>
+    <div class="mae">MAE: {{ "%.2f"|format(metrics.backpropagation.test_mae) }} IDR</div>
+  </div>
+  {% endif %}
+
+  {% if metrics.kmeans %}
+  <div class="algo-mini">
+    <div class="name">🎯 K-Means</div>
+    <div class="r2">{{ "%.4f"|format(metrics.kmeans.silhouette_score) }}</div>
+    <div class="r2-label">Silhouette Score</div>
+    <div class="mae">K optimal: {{ metrics.kmeans.optimal_k }}</div>
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- Full table -->
+<div class="card mt-4">
+  <div class="section-label">Tabel Metrik Lengkap</div>
+  <table>
+    <thead>
+      <tr>
+        <th>Model</th>
+        <th>MAE ↓</th>
+        <th>RMSE ↓</th>
+        <th>R² ↑</th>
+        <th>Catatan</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% if metrics.linear_regression %}
+      <tr>
+        <td>📈 Linear Regression</td>
+        <td class="text-mono">{{ "%.2f"|format(metrics.linear_regression.test_mae) }}</td>
+        <td class="text-mono">{{ "%.2f"|format(metrics.linear_regression.test_rmse) }}</td>
+        <td class="text-mono">{{ "%.4f"|format(metrics.linear_regression.test_r2) }}</td>
+        <td><span class="badge badge-purple">Baseline</span></td>
+      </tr>
+      {% endif %}
+      {% if metrics.ann %}
+      <tr>
+        <td>🧠 ANN</td>
+        <td class="text-mono">{{ "%.2f"|format(metrics.ann.test_mae) }}</td>
+        <td class="text-mono">{{ "%.2f"|format(metrics.ann.test_rmse) }}</td>
+        <td class="text-mono">{{ "%.4f"|format(metrics.ann.test_r2) }}</td>
+        <td><span class="badge badge-purple">Deep Learning</span></td>
+      </tr>
+      {% endif %}
+      {% if metrics.lstm %}
+      <tr class="highlight-row">
+        <td>⭐ LSTM (RNN)</td>
+        <td class="text-mono">{{ "%.2f"|format(metrics.lstm.test_mae) }}</td>
+        <td class="text-mono">{{ "%.2f"|format(metrics.lstm.test_rmse) }}</td>
+        <td class="text-mono">{{ "%.4f"|format(metrics.lstm.test_r2) }}</td>
+        <td><span class="badge badge-green">Best Model</span></td>
+      </tr>
+      {% endif %}
+      {% if metrics.backpropagation %}
+      <tr>
+        <td>⚙️ Backpropagation</td>
+        <td class="text-mono">{{ "%.2f"|format(metrics.backpropagation.test_mae) }}</td>
+        <td class="text-mono">{{ "%.2f"|format(metrics.backpropagation.test_rmse) }}</td>
+        <td class="text-mono">{{ "%.4f"|format(metrics.backpropagation.test_r2) }}</td>
+        <td><span class="badge badge-orange">Manual NN</span></td>
+      </tr>
+      {% endif %}
+      {% if metrics.kmeans %}
+      <tr>
+        <td>🎯 K-Means</td>
+        <td class="text-mono" colspan="2">Silhouette: {{ "%.4f"|format(metrics.kmeans.silhouette_score) }}</td>
+        <td class="text-mono">—</td>
+        <td><span class="badge badge-orange">Clustering</span></td>
+      </tr>
+      {% endif %}
+    </tbody>
+  </table>
+  <p class="text-muted mt-2" style="font-size:.75rem">
+    ↓ = semakin kecil semakin baik &nbsp;|&nbsp; ↑ = semakin besar semakin baik &nbsp;|&nbsp; MAE & RMSE dalam satuan IDR
+  </p>
+</div>
+
+{% if metrics.kmeans %}
+<div class="card mt-3">
+  <div class="section-label">Detail K-Means</div>
+  <div class="grid-3" style="gap:1rem">
+    <div>
+      <div class="card-title">Optimal K</div>
+      <div class="score-big">{{ metrics.kmeans.optimal_k }}</div>
+      <p class="text-muted mt-1">cluster optimal</p>
+    </div>
+    <div>
+      <div class="card-title">Silhouette Score</div>
+      <div class="score-big">{{ "%.3f"|format(metrics.kmeans.silhouette_score) }}</div>
+      <p class="text-muted mt-1">cohesion & separation</p>
+    </div>
+    <div>
+      <div class="card-title">Inertia (WCSS)</div>
+      <div class="score-big" style="font-size:1.4rem">{{ "{:,.0f}".format(metrics.kmeans.inertia) }}</div>
+      <p class="text-muted mt-1">within-cluster sum of squares</p>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}

@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+{% block title %}Prediksi — USD/IDR Predictor{% endblock %}
+
+{% block extra_head %}
+<style>
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }
+.form-group { display: flex; flex-direction: column; gap: .4rem; }
+.form-label {
+  font-size: .7rem; font-weight: 700; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--muted);
+}
+.form-input {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  padding: .6rem .9rem; color: var(--text); font-family: var(--mono); font-size: .9rem;
+  transition: border-color .2s;
+}
+.form-input:focus { outline: none; border-color: var(--accent); }
+
+.result-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+  padding: 1.5rem; text-align: center; transition: border-color .2s, transform .2s;
+}
+.result-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.result-card .label {
+  font-size: .68rem; font-weight: 700; letter-spacing: .15em;
+  text-transform: uppercase; color: var(--muted);
+}
+.result-card .value {
+  font-family: var(--mono); font-size: 2rem; font-weight: 700;
+  color: var(--accent); margin-top: .4rem;
+}
+.result-card .unit { font-size: .75rem; color: var(--muted); margin-top: .2rem; }
+.result-card .badge-row { margin-top: .75rem; }
+
+.best-badge {
+  display: inline-flex; align-items: center; gap: .4rem;
+  background: rgba(0,229,160,.1); border: 1px solid var(--accent);
+  color: var(--accent); border-radius: 20px; padding: .2rem .8rem;
+  font-size: .7rem; font-weight: 700; letter-spacing: .06em;
+}
+
+.tab-bar { display: flex; gap: .25rem; border-bottom: 1px solid var(--border); margin-bottom: 1.5rem; }
+.tab {
+  padding: .6rem 1.2rem; cursor: pointer; font-size: .82rem; font-weight: 700;
+  letter-spacing: .04em; color: var(--muted); border-bottom: 2px solid transparent;
+  transition: all .15s; background: none; border-top: none; border-left: none; border-right: none;
+  font-family: var(--sans);
+}
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+.pane { display: none; }
+.pane.active { display: block; }
+
+.info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px,1fr)); gap: .75rem; }
+.info-item { background: var(--surface); border-radius: 8px; padding: .75rem 1rem; }
+.info-key { font-size: .68rem; color: var(--muted); font-family: var(--mono); }
+.info-val { font-family: var(--mono); font-size: .9rem; margin-top: .2rem; }
+
+.section-label {
+  font-size: .7rem; font-weight: 700; letter-spacing: .18em;
+  text-transform: uppercase; color: var(--accent); margin-bottom: 1rem;
+}
+
+/* Cluster colors */
+.cluster-0 { background: rgba(0,229,160,.12); color: var(--accent); }
+.cluster-1 { background: rgba(123,94,167,.18); color: #b39ddb; }
+.cluster-2 { background: rgba(245,166,35,.12); color: var(--warn); }
+.cluster-3 { background: rgba(231,76,60,.12); color: var(--danger); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>🔮 Prediksi Nilai Tukar</h1>
+  <p>Masukkan fitur teknikal untuk mendapatkan prediksi dari 5 algoritma sekaligus.</p>
+</div>
+
+{% if error %}
+<div class="alert alert-error">⚠️ <strong>Error:</strong> {{ error }}</div>
+{% endif %}
+
+<!-- ── Input Form ── -->
+<div class="card mt-2">
+  <div class="card-title">Input Fitur</div>
+
+  <div class="tab-bar">
+    <button class="tab active" onclick="showTab('tab-date', this)">📅 Tanggal</button>
+    <button class="tab" onclick="showTab('tab-lag', this)">📉 Lag Features</button>
+    <button class="tab" onclick="showTab('tab-rolling', this)">📊 Rolling Stats</button>
+  </div>
+
+  <form method="POST" action="/predict">
+
+    <!-- Tab 1: Date -->
+    <div id="tab-date" class="pane active">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="day">Day (1–31)</label>
+          <input class="form-input" type="number" id="day" name="day"
+                 value="{{ input_data.day if input_data else 15 }}" min="1" max="31" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="month">Month (1–12)</label>
+          <input class="form-input" type="number" id="month" name="month"
+                 value="{{ input_data.month if input_data else 6 }}" min="1" max="12" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="year">Year</label>
+          <input class="form-input" type="number" id="year" name="year"
+                 value="{{ input_data.year if input_data else 2025 }}" min="2000" max="2030" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="dayofweek">Day of Week (0=Mon)</label>
+          <input class="form-input" type="number" id="dayofweek" name="dayofweek"
+                 value="{{ input_data.dayofweek if input_data else 0 }}" min="0" max="6" required>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Lag -->
+    <div id="tab-lag" class="pane">
+      <div class="form-grid">
+        {% for lag in [1, 3, 7, 14, 30] %}
+        <div class="form-group">
+          <label class="form-label" for="lag_{{ lag }}">Lag {{ lag }} (IDR)</label>
+          <input class="form-input" type="number" step="any" id="lag_{{ lag }}" name="lag_{{ lag }}"
+                 value="{{ input_data['lag_'~lag] if input_data else 16000 }}" required>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Tab 3: Rolling -->
+    <div id="tab-rolling" class="pane">
+      <div class="form-grid">
+        {% for w in [7, 14, 30] %}
+        <div class="form-group">
+          <label class="form-label" for="rolling_mean_{{ w }}">Mean {{ w }}d</label>
+          <input class="form-input" type="number" step="any" id="rolling_mean_{{ w }}" name="rolling_mean_{{ w }}"
+                 value="{{ input_data['rolling_mean_'~w] if input_data else 16000 }}" required>
+        </div>
+        {% endfor %}
+        {% for w in [7, 14, 30] %}
+        <div class="form-group">
+          <label class="form-label" for="rolling_std_{{ w }}">Std {{ w }}d</label>
+          <input class="form-input" type="number" step="any" id="rolling_std_{{ w }}" name="rolling_std_{{ w }}"
+                 value="{{ input_data['rolling_std_'~w] if input_data else 150 }}" required>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Hidden fields for missing tabs -->
+    {% for f in feature_names %}
+      <input type="hidden" name="{{ f }}_hidden" id="{{ f }}_sync">
+    {% endfor %}
+
+    <div class="mt-3" style="display:flex;gap:1rem;flex-wrap:wrap">
+      <button type="submit" class="btn btn-primary">⚡ Prediksi Sekarang</button>
+      <button type="reset" class="btn btn-outline">↺ Reset</button>
+    </div>
+
+  </form>
+</div>
+
+<!-- ── Results ── -->
+{% if predictions %}
+<div class="mt-4">
+  <p class="section-label">Hasil Prediksi</p>
+
+  <div class="grid-4" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:1rem">
+
+    {% if predictions.linear_regression is defined %}
+    <div class="result-card">
+      <div class="label">Linear Regression</div>
+      <div class="value">{{ "{:,.0f}".format(predictions.linear_regression) }}</div>
+      <div class="unit">IDR / USD</div>
+      <div class="badge-row"><span class="badge badge-purple">Baseline</span></div>
+    </div>
+    {% endif %}
+
+    {% if predictions.ann is defined %}
+    <div class="result-card">
+      <div class="label">ANN</div>
+      <div class="value">{{ "{:,.0f}".format(predictions.ann) }}</div>
+      <div class="unit">IDR / USD</div>
+      <div class="badge-row"><span class="badge badge-purple">Neural Net</span></div>
+    </div>
+    {% endif %}
+
+    {% if predictions.lstm is defined %}
+    <div class="result-card" style="border-color:var(--accent)">
+      <div class="label">LSTM (RNN)</div>
+      <div class="value">{{ "{:,.0f}".format(predictions.lstm) }}</div>
+      <div class="unit">IDR / USD</div>
+      <div class="badge-row"><span class="best-badge">⭐ Best Model</span></div>
+    </div>
+    {% endif %}
+
+    {% if predictions.backpropagation is defined %}
+    <div class="result-card">
+      <div class="label">Backpropagation</div>
+      <div class="value">{{ "{:,.0f}".format(predictions.backpropagation) }}</div>
+      <div class="unit">IDR / USD</div>
+      <div class="badge-row"><span class="badge badge-orange">Manual NN</span></div>
+    </div>
+    {% endif %}
+
+  </div>
+
+  {% if predictions.cluster is defined %}
+  <div class="card mt-3" style="max-width:400px">
+    <div class="card-title">K-Means Cluster</div>
+    <span class="badge cluster-{{ predictions.cluster }}" style="font-size:.9rem;padding:.4rem 1rem">
+      Cluster #{{ predictions.cluster }}
+      {% set labels = ['Stabil Rendah','Tren Naik','Volatile','Ekstrem'] %}
+      — {{ labels[predictions.cluster] if predictions.cluster < labels|length else 'Lainnya' }}
+    </span>
+    <p class="text-muted mt-1" style="font-size:.78rem">
+      Rezim pasar berdasarkan pola historis nilai tukar.
+    </p>
+  </div>
+  {% endif %}
+
+  {% if metrics %}
+  <div class="card mt-3">
+    <div class="card-title">Metrik Model (Test Set)</div>
+    <table>
+      <thead><tr><th>Model</th><th>MAE</th><th>RMSE</th><th>R²</th></tr></thead>
+      <tbody>
+        {% if metrics.linear_regression %}
+        <tr>
+          <td>Linear Regression</td>
+          <td>{{ "%.2f"|format(metrics.linear_regression.test_mae) }}</td>
+          <td>{{ "%.2f"|format(metrics.linear_regression.test_rmse) }}</td>
+          <td>{{ "%.4f"|format(metrics.linear_regression.test_r2) }}</td>
+        </tr>
+        {% endif %}
+        {% if metrics.ann %}
+        <tr>
+          <td>ANN</td>
+          <td>{{ "%.2f"|format(metrics.ann.test_mae) }}</td>
+          <td>{{ "%.2f"|format(metrics.ann.test_rmse) }}</td>
+          <td>{{ "%.4f"|format(metrics.ann.test_r2) }}</td>
+        </tr>
+        {% endif %}
+        {% if metrics.lstm %}
+        <tr style="color:var(--accent)">
+          <td>⭐ LSTM</td>
+          <td>{{ "%.2f"|format(metrics.lstm.test_mae) }}</td>
+          <td>{{ "%.2f"|format(metrics.lstm.test_rmse) }}</td>
+          <td>{{ "%.4f"|format(metrics.lstm.test_r2) }}</td>
+        </tr>
+        {% endif %}
+        {% if metrics.backpropagation %}
+        <tr>
+          <td>Backpropagation</td>
+          <td>{{ "%.2f"|format(metrics.backpropagation.test_mae) }}</td>
+          <td>{{ "%.2f"|format(metrics.backpropagation.test_rmse) }}</td>
+          <td>{{ "%.4f"|format(metrics.backpropagation.test_r2) }}</td>
+        </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+</div>
+{% endif %}
+
+<script>
+function showTab(id, btn) {
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Tentang — USD/IDR Predictor{% endblock %}
+
+{% block extra_head %}
+<style>
+.prose p { color: var(--muted); line-height: 1.8; margin-top: .75rem; font-size: .93rem; }
+.prose h3 { margin-top: 1.5rem; font-size: 1rem; color: var(--text); }
+.tech-list { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.tech-pill {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 20px; padding: .25rem .9rem;
+  font-family: var(--mono); font-size: .78rem; color: var(--muted);
+}
+.api-block {
+  background: #0d0d14; border: 1px solid var(--border); border-radius: 8px;
+  padding: 1rem 1.25rem; font-family: var(--mono); font-size: .82rem;
+  color: #a8e6cf; overflow-x: auto; margin-top: .75rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>📖 Tentang Proyek</h1>
+  <p>USD/IDR Predictor — UTS Praktikum Kecerdasan Buatan</p>
+</div>
+
+<div class="grid-2" style="gap:1.5rem">
+
+  <div class="card">
+    <div class="card-title">Latar Belakang</div>
+    <div class="prose">
+      <p>
+        Proyek ini merupakan tugas UTS Praktikum Kecerdasan Buatan yang bertujuan
+        menganalisis dan membandingkan 5 algoritma Machine Learning dalam memprediksi
+        nilai tukar USD terhadap IDR (Rupiah Indonesia).
+      </p>
+      <p>
+        Data historis kurs diambil dari Yahoo Finance, mencakup periode
+        <strong style="color:var(--text)">2001 – 2025</strong> dengan lebih dari
+        <strong style="color:var(--text)">6.000 titik data</strong> harian.
+      </p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Teknologi</div>
+    <div class="tech-list">
+      <span class="tech-pill">Python 3.10</span>
+      <span class="tech-pill">Flask 2.3</span>
+      <span class="tech-pill">TensorFlow 2.13</span>
+      <span class="tech-pill">scikit-learn 1.3</span>
+      <span class="tech-pill">NumPy</span>
+      <span class="tech-pill">Pandas</span>
+      <span class="tech-pill">Gunicorn</span>
+      <span class="tech-pill">VPS / .my.id</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Algoritma</div>
+    <div class="prose">
+      <h3>1. Linear Regression</h3>
+      <p>Model baseline menggunakan fitur tanggal dan lag statistik untuk membangun hubungan linier dengan nilai tukar target.</p>
+      <h3>2. Artificial Neural Network (ANN)</h3>
+      <p>Jaringan 3 hidden layer (128→64→32) dengan dropout 20% dan optimizer Adam. Dilatih dengan EarlyStopping.</p>
+      <h3>3. LSTM (RNN)</h3>
+      <p>Arsitektur 2-layer LSTM (64→32 unit) dengan window 10 timestep. Unggul dalam menangkap dependensi jangka panjang.</p>
+      <h3>4. K-Means Clustering</h3>
+      <p>Mengelompokkan rezim pasar berdasarkan nilai kurs, rolling mean, dan rolling std. K optimal dipilih via Silhouette Score.</p>
+      <h3>5. Backpropagation Manual</h3>
+      <p>Implementasi neural network dari scratch menggunakan NumPy. Bertujuan memahami mekanisme gradient descent secara mendalam.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">REST API</div>
+    <div class="prose">
+      <p>Endpoint prediksi tersedia untuk integrasi eksternal:</p>
+      <div class="api-block">POST /api/predict<br>Content-Type: application/json<br><br>{<br>  "day": 15, "month": 6, "year": 2025,<br>  "dayofweek": 0,<br>  "lag_1": 16000, ...<br>}</div>
+      <p style="margin-top:.75rem">Cek status model:</p>
+      <div class="api-block">GET /api/status</div>
+    </div>
+  </div>
+
+</div>
+
+<div class="card mt-3">
+  <div class="card-title">Struktur Proyek</div>
+  <div class="api-block" style="color:#e8e8f0">
+usdidr-predictor/<br>
+├── app/<br>
+│   ├── app.py             # Flask application<br>
+│   └── templates/         # HTML templates<br>
+│       ├── base.html<br>
+│       ├── index.html<br>
+│       ├── predict.html<br>
+│       ├── compare.html<br>
+│       └── about.html<br>
+├── models/                # Trained model files (.pkl, .h5)<br>
+├── data/<br>
+│   └── usd_idr_daily.csv  # Historical dataset<br>
+├── train_models.py        # Training script<br>
+├── requirements.txt<br>
+├── Procfile               # Gunicorn config<br>
+└── README.md
+  </div>
+</div>
+{% endblock %}
